@@ -14,7 +14,7 @@ module RailsApiTemplate
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks templates])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -28,5 +28,12 @@ module RailsApiTemplate
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # New tables get UUID primary keys, which ocean-api's public IDs require.
+    # lib/templates/active_record/migration/create_table_migration.rb.tt makes them
+    # default to Postgres 18's uuidv7(), which is time-ordered, instead of gen_random_uuid().
+    config.generators do |g|
+      g.orm :active_record, primary_key_type: :uuid
+    end
   end
 end

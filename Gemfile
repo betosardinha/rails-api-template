@@ -27,6 +27,9 @@ gem "image_processing", "~> 1.14"
 # Serialization
 gem "active_model_serializers", "~> 0.10.16"
 
+# API conventions: public IDs, response envelope, params objects, services, JSON errors
+gem "ocean-api", github: "betosardinha/ocean-api", tag: "v0.1.0"
+
 # CORS
 gem "rack-cors", "~> 3.0"
 
