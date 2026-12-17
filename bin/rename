@@ -1,0 +1,64 @@
+#!/usr/bin/env ruby
+# Gives a project created from this template its own name.
+#
+#   make rename name=billing_api   (runs in Docker)
+#   bin/rename billing_api         (needs Ruby on your machine)
+#
+# Replaces, in every text file of the project:
+#   the Ruby module name  -> BillingApi
+#   the snake_case name   -> billing_api (Kamal service, image and volumes)
+#   the database names    -> billing_api_development, billing_api_test
+
+require "find"
+
+APP_ROOT = File.expand_path("..", __dir__)
+SELF = File.expand_path(__FILE__)
+SKIP_DIRS = %w[ .bundle .git coverage log node_modules storage tmp vendor ].freeze
+
+name = ARGV.first.to_s
+
+unless name.match?(/\A[a-z][a-z0-9]*(_[a-z0-9]+)*\z/)
+  abort <<~USAGE
+    Usage: bin/rename NEW_NAME
+
+    NEW_NAME must be snake_case, for example: bin/rename billing_api
+  USAGE
+end
+
+module_name = name.split("_").map(&:capitalize).join
+
+replacements = {
+  "RailsApiTemplate" => module_name,
+  "rails_api_template" => name,
+  /\bapi_(development|test)\b/ => "#{name}_\\1"
+}
+
+changed = []
+
+Find.find(APP_ROOT) do |path|
+  if File.directory?(path)
+    Find.prune if path != APP_ROOT && SKIP_DIRS.include?(File.basename(path))
+    next
+  end
+  next if path == SELF || File.symlink?(path)
+
+  content = File.binread(path)
+  next if content.include?("\0")
+
+  content.force_encoding(Encoding::UTF_8)
+  next unless content.valid_encoding?
+
+  updated = replacements.reduce(content) { |text, (pattern, replacement)| text.gsub(pattern, replacement) }
+  next if updated == content
+
+  File.write(path, updated)
+  changed << path.delete_prefix("#{APP_ROOT}/")
+end
+
+if changed.empty?
+  puts "Nothing to rename: the template's name was not found."
+else
+  puts "Renamed the app to #{module_name} (#{name}) in:"
+  changed.sort.each { |file| puts "  #{file}" }
+  puts "\nNext steps: see \"Starting a new project\" in README.md."
+end
