@@ -21,9 +21,6 @@ gem "puma", "~> 8.0"
 gem "bootsnap", "~> 1.26", require: false
 gem "thruster", "~> 0.1.27", require: false
 
-# Images
-gem "image_processing", "~> 1.14"
-
 # Serialization
 gem "active_model_serializers", "~> 0.10.16"
 
