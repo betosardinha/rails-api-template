@@ -10,9 +10,6 @@ gem "solid_cable", "~> 4.1"
 gem "solid_cache", "~> 1.0"
 gem "solid_queue", "~> 1.7"
 
-# Authentication
-gem "bcrypt", "~> 3.1.22"
-
 # Deployment
 gem "kamal", "~> 2.12", require: false
 
