@@ -13,6 +13,7 @@
 #   - turns README.md into the project's README: removes the blocks between
 #     <!-- template-only:start --> and <!-- template-only:end -->, and uncovers the text inside
 #     <!-- project-only:start ... project-only:end -->
+#   - deletes LICENSE, the template's own license, so a project doesn't inherit it by accident
 #   - unless config/master.key already exists, replaces the template's encrypted credentials with
 #     new ones and creates their key in config/master.key, so each project has its own secrets.
 
@@ -76,6 +77,7 @@ if File.exist?(readme)
     .gsub(/^<!-- project-only:start\n(.*?)^project-only:end -->\n/m, '\1')
     .gsub(/\n{3,}/, "\n\n")
     .sub(/\A\n+/, "")
+    .sub(/\n+\z/, "\n")
 
   if project_readme != text
     File.write(readme, project_readme)
@@ -85,6 +87,13 @@ end
 
 puts "Renamed the app to #{module_name} (#{name}) in:"
 changed.sort.each { |file| puts "  #{file}" }
+
+license = File.join(APP_ROOT, "LICENSE")
+
+if File.exist?(license)
+  File.delete(license)
+  puts "\nDeleted LICENSE, the template's license. Add the project's own license if it needs one."
+end
 
 master_key = File.join(APP_ROOT, "config/master.key")
 credentials = File.join(APP_ROOT, "config/credentials.yml.enc")

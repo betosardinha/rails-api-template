@@ -54,6 +54,8 @@ Active Storage, Action Mailbox and Action Text are not loaded. To add file uploa
      with new ones for the project. Their key is in `config/master.key` (git-ignored): store it
      somewhere safe, such as a password manager. Production reads it from `RAILS_MASTER_KEY`.
    - turns this README into the project's README, without this section.
+   - deletes `LICENSE`, the template's MIT license, so the project doesn't inherit it. Add the
+     project's own license if it needs one.
 
 3. **Finish up.** The rename prints these steps too, since this section is gone afterwards:
 
@@ -222,3 +224,9 @@ Then run `bin/kamal setup` for the first deploy and `bin/kamal deploy` after tha
 runs `bin/rails db:prepare` when the server starts, which sets up or migrates all four databases.
 Background jobs run inside the Puma process (`SOLID_QUEUE_IN_PUMA`); when load grows, move them to
 the `job` server role in `config/deploy.yml`.
+
+<!-- template-only:start -->
+## License
+
+The template is released under the [MIT License](LICENSE).
+<!-- template-only:end -->
