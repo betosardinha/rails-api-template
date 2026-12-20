@@ -103,9 +103,3 @@ builder:
 #         - POSTGRES_PASSWORD
 #     directories:
 #       - data:/var/lib/postgresql
-#   redis:
-#     image: valkey/valkey:8
-#     host: 192.168.0.2
-#     port: 6379
-#     directories:
-#       - data:/data
