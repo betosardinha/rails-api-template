@@ -1,9 +1,20 @@
+<!-- template-only:start -->
 # Rails API Template
 
 A starting point for API-only Rails apps, with testing, linting, security checks, CI and a Docker
 development setup already configured.
 
-## What's included
+This README is also the README of every project made from the template. When a project is renamed,
+`bin/rename` removes the parts about the template (between `template-only` comments) and uncovers
+the project's title (in the `project-only` comment below).
+<!-- template-only:end -->
+<!-- project-only:start
+# rails_api_template
+
+Describe what this API does, who calls it, and where it runs.
+project-only:end -->
+
+## Stack
 
 | Area          | Choice                                                                   |
 | ------------- | ------------------------------------------------------------------------ |
@@ -17,7 +28,12 @@ development setup already configured.
 | API docs      | rswag (OpenAPI generated from request specs)                             |
 | Quality       | RuboCop (Rails Omakase + RSpec), Brakeman, bundler-audit                 |
 | Development   | Docker Compose, driven by the `Makefile`                                 |
+| Deployment    | Kamal                                                                    |
 
+Active Storage, Action Mailbox and Action Text are not loaded. To add file uploads, uncomment
+`active_storage/engine` in `config/application.rb` and run `bin/rails active_storage:install`.
+
+<!-- template-only:start -->
 ## Starting a new project
 
 1. **Create the repository.** On GitHub, mark this repository as a template once
@@ -32,19 +48,14 @@ development setup already configured.
    ```
 
    This replaces the template's name with yours, such as the Ruby module (`BillingApi`) and the
-   database names, and lists every file it changed.
+   database names, and lists every file it changed. It also:
 
-3. **Create the project's own credentials.** The template's encrypted credentials can't be read
-   without the template's key, and each project should have its own:
+   - replaces the template's encrypted credentials, which nobody outside the template can read,
+     with new ones for the project. Their key is in `config/master.key` (git-ignored): store it
+     somewhere safe, such as a password manager. Production reads it from `RAILS_MASTER_KEY`.
+   - turns this README into the project's README, without this section.
 
-   ```sh
-   rm config/credentials.yml.enc
-   docker compose -f docker-compose.dev.yml run --rm --no-deps -e EDITOR=true api bin/rails credentials:edit
-   ```
-
-   This creates `config/master.key` (git-ignored). Store it somewhere safe, such as a password manager.
-
-4. **Set up the database and check that everything passes:**
+3. **Finish up.** The rename prints these steps too, since this section is gone afterwards:
 
    ```sh
    make setup
@@ -52,15 +63,35 @@ development setup already configured.
    make check
    ```
 
-5. **If a frontend will call the API**, set its allowed origins in `config/initializers/cors.rb`.
+   Then describe the project at the top of `README.md`, delete `bin/rename` and the `rename` target
+   in the `Makefile`, and commit.
 
-6. **Clean up:** delete `bin/rename`, the `rename` target in the `Makefile`, and this section of
-   the README, then replace the title and introduction with your project's own.
+<!-- template-only:end -->
+## Getting started
+
+You only need Docker installed.
+
+```sh
+make build        # build the dev image
+make setup        # create and migrate the development database
+make setup-test   # create and migrate the test database
+make up           # start the API on http://localhost:3000
+```
+
+`make check` runs the specs and RuboCop. To read or edit the encrypted credentials
+(`bin/rails credentials:edit`), you need `config/master.key`: ask a teammate for it. It's
+git-ignored; never commit it.
 
 ## Development
 
-Everything runs in Docker; you only need Docker installed. The API is served at
-http://localhost:3000 and Postgres is exposed on port 5432.
+Everything runs in Docker. The API is served at http://localhost:3000 and Postgres is exposed on
+port 5432.
+
+Settings for your machine, such as `CORS_ORIGINS` or keys for third-party services, go in `.env`:
+run `cp .env.example .env` and edit it. `.env` is git-ignored and loaded in development and test.
+Values set in `docker-compose.dev.yml` win over it inside Docker, except `CORS_ORIGINS`, which
+Compose takes from `.env` when it's there. When the app needs a new variable, add it to
+`.env.example` without a real value, so others know it exists.
 
 | Command                         | What it does                                    |
 | ------------------------------- | ----------------------------------------------- |
@@ -72,6 +103,7 @@ http://localhost:3000 and Postgres is exposed on port 5432.
 | `make migrate` / `make rollback`| Run / roll back migrations                      |
 | `make console`                  | Rails console                                   |
 | `make routes`                   | List routes                                     |
+| `make annotate`                 | Add schema comments to models and related files |
 | `make shell`                    | Bash inside the container                       |
 | `make bundle-install`           | Install gems after changing the `Gemfile`       |
 | `make exec command="..."`       | Run any command with `bundle exec`              |
@@ -80,10 +112,24 @@ http://localhost:3000 and Postgres is exposed on port 5432.
 | `make check`                    | Run specs and RuboCop                           |
 | `make swagger`                  | Generate API docs into `swagger/v1/swagger.yaml`|
 
+`make migrate` also updates the schema comments in models, factories, specs and serializers (annotaterb,
+configured in `.annotaterb.yml`). Set `ANNOTATERB_SKIP_ON_DB_TASKS=1` to skip that.
+
+### CORS
+
+Browsers only let a frontend on another origin call the API if the API allows that origin. List the
+allowed origins in the `CORS_ORIGINS` environment variable, separated by commas (for example
+`https://app.example.com`). While it's empty, browsers on other origins can't call the API; other
+clients, such as servers and mobile apps, aren't affected.
+
+- **Development:** set the team's default in `docker-compose.dev.yml` after `:-`, as in
+  `${CORS_ORIGINS:-http://localhost:5173}`. Anyone can override it in their `.env`.
+- **Production:** set it under `env.clear` in `config/deploy.yml`.
+
 ## API conventions
 
 The [ocean-api](https://github.com/betosardinha/ocean-api) gem sets the patterns every endpoint
-follows; its README documents each one. In this template:
+follows; its README documents each one. In this app:
 
 - `ApplicationController` includes `Ocean::Api::ErrorHandling`, so validation errors, missing
   records, conflicts, missing parameters and invalid JSON are rendered as JSON with one shape.
@@ -119,11 +165,20 @@ with `_spec.rb`, or RSpec will run them as specs.
 - **SimpleCov**: the suite fails below 100% line and branch coverage. The report is written to
   `coverage/`. Set `COVERAGE=false` to turn it off.
 
+Specs run in random order, to catch specs that depend on each other. To reproduce a failure that
+only happens in one order, rerun with the seed printed at the end: `make test file="--seed 1234"`.
+Other useful runs:
+
+- `make test file=--only-failures` reruns only the specs that failed last time.
+- Tag an example or group with `focus: true` (or use `fit`, `fdescribe`, `fcontext`) to run only
+  those. Remove the tag before committing.
+
 ### API documentation
 
 Write request specs with rswag in `spec/requests`, starting with `require "swagger_helper"`, then
-run `make swagger` to generate `swagger/v1/swagger.yaml`. The document's title, version, servers
-and shared schemas are set in `spec/swagger_helper.rb`.
+run `make swagger` to generate `swagger/v1/swagger.yaml`. Commit the generated file: CI fails when
+it doesn't match the specs. The document's title, version, servers and shared schemas are set in
+`spec/swagger_helper.rb`.
 
 - **Errors:** describe error responses with `schema "$ref" => "#/components/schemas/error"`, the
   error body from ocean-api.
@@ -140,7 +195,30 @@ on pushes to `main`:
 
 - **scan_ruby**: Brakeman and bundler-audit
 - **lint**: RuboCop
-- **test**: RSpec against a Postgres service
+- **test**: RSpec against a Postgres service, then a check that `swagger/v1/swagger.yaml` is up to date
 
-`bin/ci` runs the same checks locally (configured in `config/ci.rb`). It needs Ruby and Postgres on
-your machine rather than in Docker.
+A new push to a pull request cancels the run still going for the previous push.
+
+`bin/ci` runs the same checks locally (configured in `config/ci.rb`). It needs Ruby on your machine
+rather than in Docker. With `make up` running and a `.env` copied from `.env.example`, it uses the
+Postgres container.
+
+## Deployment
+
+Production is deployed with [Kamal](https://kamal-deploy.org), configured in `config/deploy.yml`,
+using the image built from `Dockerfile`. Before the first deploy:
+
+1. **Servers and registry:** set the server addresses under `servers` and the image registry under
+   `registry`. For HTTPS, uncomment `proxy` and set its `host`.
+2. **Databases:** production uses four Postgres databases (the app, Solid Cache, Solid Queue and
+   Solid Cable), which can live on the same server. Uncomment `DATABASE_URL`,
+   `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL` and `CABLE_DATABASE_URL` under `env.secret` in
+   `config/deploy.yml` and in `.kamal/secrets`, and provide their values when you deploy.
+3. **Master key:** `.kamal/secrets` reads `RAILS_MASTER_KEY` from `config/master.key`, so deploy from
+   a machine that has the key.
+4. **CORS:** if browsers call the API, set `CORS_ORIGINS` (see [CORS](#cors)).
+
+Then run `bin/kamal setup` for the first deploy and `bin/kamal deploy` after that. The container
+runs `bin/rails db:prepare` when the server starts, which sets up or migrates all four databases.
+Background jobs run inside the Puma process (`SOLID_QUEUE_IN_PUMA`); when load grows, move them to
+the `job` server role in `config/deploy.yml`.

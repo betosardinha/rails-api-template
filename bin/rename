@@ -9,8 +9,12 @@
 #   the snake_case name   -> billing_api (Kamal service, image and volumes)
 #   the database names    -> billing_api_development, billing_api_test
 #
-# Then, unless config/master.key already exists, replaces the template's encrypted credentials with
-# new ones and creates their key in config/master.key, so each project has its own secrets.
+# Then:
+#   - turns README.md into the project's README: removes the blocks between
+#     <!-- template-only:start --> and <!-- template-only:end -->, and uncovers the text inside
+#     <!-- project-only:start ... project-only:end -->
+#   - unless config/master.key already exists, replaces the template's encrypted credentials with
+#     new ones and creates their key in config/master.key, so each project has its own secrets.
 
 require "find"
 
@@ -63,6 +67,22 @@ if changed.empty?
   exit
 end
 
+readme = File.join(APP_ROOT, "README.md")
+
+if File.exist?(readme)
+  text = File.read(readme)
+  project_readme = text
+    .gsub(/^<!-- template-only:start -->\n.*?^<!-- template-only:end -->\n/m, "")
+    .gsub(/^<!-- project-only:start\n(.*?)^project-only:end -->\n/m, '\1')
+    .gsub(/\n{3,}/, "\n\n")
+    .sub(/\A\n+/, "")
+
+  if project_readme != text
+    File.write(readme, project_readme)
+    changed |= [ "README.md" ]
+  end
+end
+
 puts "Renamed the app to #{module_name} (#{name}) in:"
 changed.sort.each { |file| puts "  #{file}" }
 
@@ -84,4 +104,10 @@ else
   CREDENTIALS
 end
 
-puts "\nNext steps: see \"Starting a new project\" in README.md."
+puts <<~NEXT
+
+  Next steps:
+    1. make setup && make setup-test && make check
+    2. Describe the project at the top of README.md
+    3. Delete bin/rename and the rename target in the Makefile, then commit
+NEXT
