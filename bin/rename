@@ -8,6 +8,9 @@
 #   the Ruby module name  -> BillingApi
 #   the snake_case name   -> billing_api (Kamal service, image and volumes)
 #   the database names    -> billing_api_development, billing_api_test
+#
+# Then, unless config/master.key already exists, replaces the template's encrypted credentials with
+# new ones and creates their key in config/master.key, so each project has its own secrets.
 
 require "find"
 
@@ -57,8 +60,28 @@ end
 
 if changed.empty?
   puts "Nothing to rename: the template's name was not found."
-else
-  puts "Renamed the app to #{module_name} (#{name}) in:"
-  changed.sort.each { |file| puts "  #{file}" }
-  puts "\nNext steps: see \"Starting a new project\" in README.md."
+  exit
 end
+
+puts "Renamed the app to #{module_name} (#{name}) in:"
+changed.sort.each { |file| puts "  #{file}" }
+
+master_key = File.join(APP_ROOT, "config/master.key")
+credentials = File.join(APP_ROOT, "config/credentials.yml.enc")
+
+if File.exist?(master_key)
+  puts "\nKept the existing credentials: config/master.key already exists."
+else
+  File.delete(credentials) if File.exist?(credentials)
+  Dir.chdir(APP_ROOT) do
+    system({ "EDITOR" => "true" }, "bin/rails", "credentials:edit", out: File::NULL, exception: true)
+  end
+  puts <<~CREDENTIALS
+
+    Created new credentials in config/credentials.yml.enc, encrypted with config/master.key.
+    The key is git-ignored: store it somewhere safe, such as a password manager. Production
+    reads it from RAILS_MASTER_KEY.
+  CREDENTIALS
+end
+
+puts "\nNext steps: see \"Starting a new project\" in README.md."
