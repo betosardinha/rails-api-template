@@ -54,6 +54,10 @@ console:
 routes:
 	$(COMPOSE) run --rm api bundle exec rails routes
 
+.PHONY: annotate
+annotate:
+	$(COMPOSE) run --rm api bundle exec annotaterb models
+
 .PHONY: exec
 exec:
 	$(COMPOSE) run --rm api bundle exec $(command)
