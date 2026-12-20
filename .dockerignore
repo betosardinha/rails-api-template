@@ -24,12 +24,6 @@
 /tmp/pids/*
 !/tmp/pids/.keep
 
-# Ignore storage (local Active Storage uploads).
-/storage/*
-!/storage/.keep
-/tmp/storage/*
-!/tmp/storage/.keep
-
 # Ignore CI service files.
 /.github
 
