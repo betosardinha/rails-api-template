@@ -62,5 +62,5 @@ group :test do
   gem "webmock", "~> 3.34"
 
   # Coverage
-  gem "simplecov", "~> 1.3"
+  gem "simplecov", "~> 1.4"
 end
